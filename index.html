@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASB Fintech Premium</title>
+
+<style>
+body{margin:0;font-family:sans-serif;background:#f4f7fb}
+.header{
+background:linear-gradient(90deg,#0a2540,#1d4ed8);
+color:white;padding:15px;text-align:center;font-weight:bold
+}
+.screen{display:none;padding:15px}
+.active{display:block}
+
+.card{
+background:white;
+border-radius:15px;
+padding:15px;
+margin:10px 0;
+box-shadow:0 6px 15px rgba(0,0,0,0.1)
+}
+
+.card img{width:100%;border-radius:10px}
+
+.price{color:#e74c3c;font-weight:bold}
+
+.badge{
+padding:5px 10px;
+border-radius:10px;
+color:white;
+font-size:12px;
+display:inline-block;
+margin-top:5px;
+}
+
+.low{background:#2ecc71}
+.medium{background:#f39c12}
+.high{background:#e74c3c}
+
+.btn{
+background:linear-gradient(90deg,#2563eb,#1e40af);
+color:white;padding:12px;border-radius:10px;
+text-align:center;margin-top:10px
+}
+
+.wallet{
+background:linear-gradient(90deg,#3b82f6,#1e3a8a);
+color:white;padding:15px;border-radius:15px;
+margin-bottom:10px
+}
+
+.bottom{
+position:fixed;
+bottom:0;width:100%;
+background:white;
+display:flex;
+justify-content:space-around;
+padding:10px;
+border-top:1px solid #ddd
+}
+
+input{
+width:100%;
+padding:10px;
+margin:5px 0;
+border-radius:8px;
+border:1px solid #ccc
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">ASB FINTECH PREMIUM</div>
+
+<!-- LOGIN -->
+<div id="login" class="screen active">
+<h3>Login</h3>
+<input id="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password">
+<div class="btn" onclick="login()">Login</div>
+<p id="err" style="color:red"></p>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen">
+
+<div class="wallet">
+💰 Balance: <span id="balance">1.000.000đ</span>
+</div>
+
+<div id="products"></div>
+
+</div>
+
+<!-- DETAIL -->
+<div id="detail" class="screen">
+<h3 id="d_name"></h3>
+<img id="d_img" style="width:100%;border-radius:10px">
+
+<p>💰 <span id="d_price"></span></p>
+
+<h4>🤖 AI Analysis</h4>
+<p id="d_score"></p>
+<p id="d_risk"></p>
+
+<div class="btn" onclick="show('booking')">Thuê</div>
+</div>
+
+<!-- BOOKING -->
+<div id="booking" class="screen">
+<h3>Booking</h3>
+<input id="start" type="date">
+<input id="end" type="date">
+<div class="btn" onclick="goPayment()">Continue</div>
+</div>
+
+<!-- PAYMENT -->
+<div id="payment" class="screen">
+<h3>Payment</h3>
+
+<p>Price: <span id="p"></span></p>
+<p>Fee 5%: <span id="fee"></span></p>
+<p>Insurance 3%: <span id="ins"></span></p>
+
+<h3>Total: <span id="total"></span></h3>
+
+<p>💰 Escrow: tiền giữ bởi hệ thống</p>
+
+<div class="btn" onclick="pay()">Pay</div>
+</div>
+
+<!-- SUCCESS -->
+<div id="success" class="screen">
+<h3>✔ Success</h3>
+<div class="btn" onclick="show('home')">Home</div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="screen">
+<h3>Profile</h3>
+<p>Trust Score: <span id="userScore"></span></p>
+<div class="btn" onclick="calcUser()">Update AI</div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="screen">
+<h3>History</h3>
+<div id="historyList"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="screen">
+<h3>Admin Dashboard</h3>
+<p>Total Revenue: <span id="revenue">0</span></p>
+<p>Total Transactions: <span id="txCount">0</span></p>
+</div>
+
+<!-- NAV -->
+<div class="bottom">
+<div onclick="show('home')">🏠</div>
+<div onclick="show('history')">📊</div>
+<div onclick="show('profile')">👤</div>
+<div onclick="show('admin')">⚙️</div>
+</div>
+
+<script>
+
+let balance=1000000
+let revenue=0
+let txCount=0
+let price=0
+let history=[]
+
+let items=[
+["Canon R6",300000],
+["Macbook",400000],
+["PS5",200000],
+["Drone",500000],
+["iPhone",250000],
+["GoPro",150000],
+["Gaming PC",800000],
+["Sony A7",600000],
+["Projector",350000],
+["Studio Setup",1000000]
+]
+
+let images=[
+"https://images.unsplash.com/photo-1519183071298-a2962e402c79",
+"https://images.unsplash.com/photo-1517336714731-489689fd1ca8",
+"https://images.unsplash.com/photo-1606813907291-d86efa9b94db",
+"https://images.unsplash.com/photo-1508614999368-9260051292e5",
+"https://images.unsplash.com/photo-1510557880182-3f8f5dcdaf91",
+"https://images.unsplash.com/photo-1505740420928-5e560c06d30e",
+"https://images.unsplash.com/photo-1587202372775-989f84f7f3a4",
+"https://images.unsplash.com/photo-1492724441997-5dc865305da7",
+"https://images.unsplash.com/photo-1496181133206-80ce9b88a853",
+"https://images.unsplash.com/photo-1519183071298-a2962e402c79"
+]
+
+// 🔥 AI CỐ ĐỊNH
+function AI(index){
+let scores=[92,85,78,88,80,75,90,82,87,95]
+let risks=["low","medium","medium","low","medium","high","low","medium","low","low"]
+
+return {
+score: scores[index],
+risk: risks[index]
+}
+}
+
+// LOGIN
+function login(){
+if(email.value==""||pass.value==""){
+err.innerText="Nhập đầy đủ"
+}else{
+show('home')
+loadProducts()
+}
+}
+
+// AI
+function AI(){
+let score=Math.floor(Math.random()*40+60)
+let risk="low"
+if(score<85) risk="medium"
+if(score<70) risk="high"
+
+return {score,risk}
+}
+
+// LOAD PRODUCTS
+function loadProducts(){
+let html=""
+items.forEach((i,index)=>{
+let ai=AI()
+html+=`
+<div class="card" onclick="openDetail(${index})">
+<img src="https://picsum.photos/30${index}/200">
+<h4>${i[0]}</h4>
+<div class="price">${i[1]}đ</div>
+<div>Trust: ${ai.score}</div>
+<div class="badge ${ai.risk}">${ai.risk.toUpperCase()}</div>
+</div>`
+})
+products.innerHTML=html
+}
+
+// DETAIL
+function openDetail(i){
+let item=items[i]
+let ai=AI()
+
+price=item[1]
+
+d_name.innerText=item[0]
+d_img.src="https://picsum.photos/400/200"
+d_price.innerText=item[1]
+
+d_score.innerText="Trust Score: "+ai.score
+d_risk.innerHTML="<span class='badge "+ai.risk+"'>"+ai.risk.toUpperCase()+"</span>"
+
+show('detail')
+}
+
+// PAYMENT
+function goPayment(){
+let fee=price*0.05
+let ins=price*0.03
+let total=price+fee+ins
+
+p.innerText=price
+fee.innerText=fee
+ins.innerText=ins
+total.innerText=total
+
+show('payment')
+}
+
+function pay(){
+let total=parseInt(document.getElementById('total').innerText)
+
+if(balance<total){
+alert("Không đủ tiền")
+return
+}
+
+balance-=total
+revenue+=total
+txCount++
+
+document.getElementById('balance').innerText=balance+"đ"
+document.getElementById('revenue').innerText=revenue
+document.getElementById('txCount').innerText=txCount
+
+history.push("Transaction: "+total)
+
+renderHistory()
+show('success')
+}
+
+// HISTORY
+function renderHistory(){
+historyList.innerHTML=""
+history.forEach(h=>{
+historyList.innerHTML+="<div class='card'>"+h+"</div>"
+})
+}
+
+// PROFILE
+function calcUser(){
+userScore.innerText=Math.floor(Math.random()*100)
+}
+
+// NAV
+function show(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'))
+document.getElementById(id).classList.add('active')
+}
+
+</script>
+
+</body>
+</html>
